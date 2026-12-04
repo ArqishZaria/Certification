@@ -1,0 +1,60 @@
+{% extends "main/base.html" %}{% block title %}Import data{% endblock %}
+{% block content %}<h1>Update the dashboard data</h1>
+<p class="sub">Three kinds of file feed the dashboard. Pick what you want to upload, add the file(s), and press the button. We check everything first - if something is wrong we tell you exactly what, and <b>nothing is changed</b>.</p>
+
+<div class="card howto">
+  <b>How it works</b>
+  <ol>
+    <li><b>Choose</b> what you are uploading from the list below.</li>
+    <li><b>Not sure what a file should look like?</b> Use the <i>Download template</i> button in that box.</li>
+    <li><b>Upload</b>, then press <i>Check and import</i>. Anything you do not upload keeps using the file that is already loaded.</li>
+  </ol>
+</div>
+
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+<div class="card">
+  <label for="upload_type"><b>What do you want to upload?</b></label><br>
+  <select name="upload_type" id="upload_type" style="max-width:560px;width:100%;font-size:15px;padding:9px">
+    {% for value, label in upload_types %}<option value="{{ value }}" {% if value == upload_type %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+</div>
+
+{% for s in slots %}
+<div class="card slot" data-slot="{{ s.key }}">
+  <div class="slot-head"><span class="stepno">{{ s.number }}</span><h2>{{ s.title }}</h2></div>
+  <dl class="kv slot-kv">
+    <dt>What is it?</dt><dd>{{ s.what }}</dd>
+    <dt>Where do I get it?</dt><dd>{{ s.where }}</dd>
+    <dt>What to upload</dt><dd>{{ s.type }}</dd>
+    <dt>We check for</dt><dd>{{ s.needs }}</dd>
+    <dt>Currently loaded</dt><dd>{% if s.current_count %}<span class="ok">&#10003;</span> {% if s.current_count > 1 %}{{ s.current_count }} files{% else %}{{ s.current_names.0 }}{% endif %}{% if s.current_at %} - saved {{ s.current_at|date:"d M Y, H:i" }}{% endif %}{% else %}<span class="bad">Nothing uploaded yet</span> - this one is needed for the first import{% endif %}</dd>
+  </dl>
+  <p><input type="file" name="{{ s.field }}" accept="{{ s.accept }}" {% if s.multiple %}multiple{% endif %}>
+     &nbsp; <a class="btn alt sm" href="{% url 'import_template' s.key %}">{{ s.template_label }}</a></p>
+</div>
+{% endfor %}
+
+<details class="card"><summary><b>Advanced</b></summary>
+  <p class="note"><label><input type="checkbox" name="allow_fewer" value="1"> Allow fewer Coursera accounts than the previous import</label><br>
+  Leave this unticked. It only exists for the rare case where an account was really removed.</p>
+</details>
+
+<p><button class="btn" type="submit" style="font-size:16px;padding:11px 26px">Check and import</button></p>
+</form>
+
+{% if imp %}<div class="card"><h2>Last import</h2><p>{{ imp.created_at }} - data as of <b>{{ imp.as_of }}</b></p><ul>{% for f in imp.files %}<li>{{ f }}</li>{% endfor %}</ul></div>{% endif %}
+<script>
+(function(){
+  var sel=document.getElementById('upload_type');
+  function apply(){
+    var v=sel.value;
+    document.querySelectorAll('.slot').forEach(function(el){
+      var show=(v==='all'||v===el.getAttribute('data-slot'));
+      el.style.display=show?'':'none';
+      if(!show){el.querySelectorAll('input[type=file]').forEach(function(i){i.value='';});}
+    });
+  }
+  sel.addEventListener('change',apply); apply();
+})();
+</script>
+{% endblock %}
